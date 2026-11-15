@@ -357,7 +357,7 @@ ${body}
 <footer>
   <div class="wrap">
   ${footer}
-  <p style="margin-top:1.5rem;font-size:0.75rem;color:#78716c;">Engineered by 1nc0gn30 (@1nc0gn30) • NullAI Platform • Direct Support: <a href="mailto:ops@nullai.tech">ops@nullai.tech</a> · <a href="tel:9482047987">(948) 204-7987</a></p>
+  <p style="margin-top:1.5rem;font-size:0.75rem;color:#78716c;">Engineered by Neal Frazier Tech (<a href="https://github.com/1nc0gn30" target="_blank" rel="noopener noreferrer">@1nc0gn30</a>) • <a href="https://nullai.tech" target="_blank" rel="noopener noreferrer">NullAI Platform</a> • <a href="https://github.com/1nc0gn30/city-desk" target="_blank" rel="noopener noreferrer">GitHub</a> • <a href="https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X" target="_blank" rel="noopener noreferrer">☕ Buy Us a Coffee</a> • <a href="solana:GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK">◎ Solana Tip: GG2e...dXoK</a></p>
   </div>
 </footer>
 
@@ -844,8 +844,9 @@ function homePage() {
       <strong style="color:#047857;">SOVEREIGN OPEN ACCESS:</strong>
       <span style="color:#1c1915;">All 1,000 trade pages and standalone HTML synthesizers are 100% free and open. Voluntary tips support development.</span>
     </div>
-    <div class="sales-actions">
-      <a href="https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X" target="_blank" rel="noopener noreferrer" class="btn-gold" style="background:#D4AF37;color:#08080B;font-weight:800;">Buy Us a Coffee (Stripe)</a>
+    <div class="sales-actions" style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a href="https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X" target="_blank" rel="noopener noreferrer" class="btn-gold" style="background:#D4AF37;color:#08080B;font-weight:800;">☕ Buy Us a Coffee (Stripe)</a>
+      <a href="solana:GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK" class="btn-gold" style="background:#047857;color:#fff;font-weight:800;">◎ Solana Tip (GG2e...dXoK)</a>
     </div>
   </div>
 </aside>
