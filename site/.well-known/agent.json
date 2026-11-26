@@ -1,10 +1,12 @@
 {
   "schema_version": "1.0",
-  "name": "City Desk — 1nc0gn30 • NullAI Local Trade Engine",
+  "version": "2.6.0",
+  "name": "City Desk — Local Trade Offer Page Compiler",
+  "provider": "Neal Frazier Tech (@1nc0gn30) • NullAI Platform",
   "url": "https://city-desk.netlify.app",
   "contact": {
-    "email": "ops@nullai.tech",
-    "phone": "+1-948-204-7987"
+    "email": "contact@nullai.tech",
+    "web": "https://nullai.tech"
   },
   "apis": {
     "index": "https://city-desk.netlify.app/api/index.json",

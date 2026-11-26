@@ -1,7 +1,8 @@
 {
   "status": "ok",
+  "version": "2.6.0",
   "name": "City Desk Local Trade Web API",
-  "creator": "1nc0gn30 (NullAI)",
+  "creator": "Neal Frazier Tech (@1nc0gn30) • NullAI Platform",
   "url": "https://city-desk.netlify.app",
   "totalPages": 1000,
   "citiesCount": 50,

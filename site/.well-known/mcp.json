@@ -1,11 +1,12 @@
 {
   "mcpVersion": "2025-01-01",
-  "name": "city-desk-mcp",
-  "provider": "1nc0gn30 • NullAI",
+  "name": "city-desk-discovery",
+  "version": "2.6.0",
+  "provider": "Neal Frazier Tech (@1nc0gn30) • NullAI Platform",
   "resources": [
     {
       "uri": "https://city-desk.netlify.app/api/services.json",
-      "name": "Checkout Tiers & 20 Trades",
+      "name": "20 Service Trade Blueprints",
       "mimeType": "application/json"
     },
     {

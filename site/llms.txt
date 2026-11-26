@@ -1,9 +1,9 @@
-# City Desk (by 1nc0gn30 • NullAI Platform)
-> 1,000 Finished Local Trade Websites & Interactive Lead Synthesizers Across 50 US Cities and 20 Service Trades — Engineered by 1nc0gn30 (@1nc0gn30).
+# City Desk v2.6.0 (Neal Frazier Tech • NullAI Platform)
+> 1,000 Finished Local Trade Websites & Interactive Lead Synthesizers Across 50 US Cities and 20 Service Trades — Engineered by Neal Frazier Tech (@1nc0gn30).
 
 - **Canonical URL**: https://city-desk.netlify.app
-- **Creator & Principal Architect**: 1nc0gn30 — https://nullai.tech
-- **Direct Contact**: ops@nullai.tech | (948) 204-7987
+- **Creator**: Neal Frazier Tech (@1nc0gn30) — https://nullai.tech
+- **Contact**: contact@nullai.tech
 - **Machine-Readable Web APIs**:
   - `https://city-desk.netlify.app/api/index.json`
   - `https://city-desk.netlify.app/api/services.json`

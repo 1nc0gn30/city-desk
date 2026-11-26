@@ -1,10 +1,10 @@
 {
   "name": "city-desk",
-  "version": "2.5.0",
-  "description": "Local Service Landing Page Generator & Standalone Multi-City Publisher",
+  "version": "2.6.0",
+  "description": "Deterministic Local Trade Offer Page Compiler & Hardened Loopback Publisher (20 trades x 50 US cities)",
   "main": "city_engine.js",
   "bin": {
-    "city-desk": "./server.py"
+    "city-desk": "./bin/city-desk"
   },
   "homepage": "https://city-desk.netlify.app",
   "repository": {
@@ -13,9 +13,10 @@
   },
   "scripts": {
     "build": "node build.js",
-    "serve": "npx serve site -l 8087",
-    "start": "python3 -m http.server 8087 --directory site",
-    "test": "node test/build.test.js",
+    "serve": "python3 server.py --host 127.0.0.1 --port 8087",
+    "start": "python3 server.py --host 127.0.0.1 --port 8087",
+    "test": "node --test test/build.test.js",
+    "test:security": "pytest -q test/test_server_security.py",
     "test:ui": "python3 scripts/verify_ui.py"
   },
   "keywords": [
@@ -23,9 +24,9 @@
     "local-seo",
     "landing-page-generator",
     "trade-services",
-    "sovereign",
+    "schema-org",
     "nullai"
   ],
-  "author": "1nc0gn30 (@1nc0gn30)",
+  "author": "Neal Frazier Tech (@1nc0gn30) • NullAI Platform",
   "license": "MIT"
 }

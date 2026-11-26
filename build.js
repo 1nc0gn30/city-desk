@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * City Desk static site.
- * Twenty trades × fifty cities = 1,000 finished pages, plus indexes.
+ * City Desk static site compiler (v2.6.0).
+ * Twenty trades × fifty cities = 1,000 finished pages, plus indexes and legal/support pages.
  * A page is the site. City Desk is one studio, not a local shop.
  */
 const fs = require('fs');
@@ -11,6 +11,10 @@ const { replyTo, origin, studio } = require('./config');
 
 const ROOT = __dirname;
 const SITE = path.join(ROOT, 'site');
+const VERSION = '2.6.0';
+const BUILD_DATE = new Date().toISOString().slice(0, 10);
+const STRIPE_COFFEE_URL = 'https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X';
+const SOLANA_TIP_ADDR = 'GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK';
 
 function hash(seed) {
   let n = 2166136261;
@@ -29,8 +33,12 @@ function rotate(list, seed) {
 }
 
 function esc(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({
-    '&': '&', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
   }[c]));
 }
 
@@ -50,8 +58,6 @@ function jsonLd(obj) {
 function fill(text, city) {
   return String(text).replaceAll('{city}', city.name).replaceAll('{state}', city.state);
 }
-
-const MARK = '<svg class="mark-svg" viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="none" stroke="#9a3412" stroke-width="1.5"/><path d="M7 23c5-10 9-11 18-15" fill="none" stroke="#9a3412" stroke-width="2.2" stroke-linecap="round"/></svg>';
 
 const SHOTS = {
   painters: {
@@ -155,16 +161,16 @@ ${faqs.map(([q, a]) => `      <details><summary>${esc(q)}</summary><p>${esc(a)}<
     <h2>Preview a ballpark written estimate before calling</h2>
   </header>
   <div class="estimator-ledger">
-    <div style="display:flex;flex-direction:column;gap:14px;">
-      <div>
-        <label for="estScopeSelect" style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:#5a5248;margin-bottom:6px;">01 · Select Service Scope</label>
-        <select id="estScopeSelect" onchange="window.updateTradeEstimate && window.updateTradeEstimate()" style="width:100%;padding:12px 14px;border:1px solid #d6d3d1;border-radius:6px;font-size:15px;font-family:inherit;background:#ffffff;color:#1c1917;">
+    <div class="estimator-controls">
+      <div class="field-group">
+        <label class="field-label" for="estScopeSelect">01 · Select Service Scope</label>
+        <select id="estScopeSelect" class="field-control" onchange="window.updateTradeEstimate && window.updateTradeEstimate()">
           ${work.map(([title], idx) => `<option value="${idx}">${esc(title)} (${esc(city.name)})</option>`).join('\n          ')}
         </select>
       </div>
-      <div>
-        <label for="estUrgencySelect" style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:#5a5248;margin-bottom:6px;">02 · Project Size & Dispatch Window</label>
-        <select id="estUrgencySelect" onchange="window.updateTradeEstimate && window.updateTradeEstimate()" style="width:100%;padding:12px 14px;border:1px solid #d6d3d1;border-radius:6px;font-size:15px;font-family:inherit;background:#ffffff;color:#1c1917;">
+      <div class="field-group">
+        <label class="field-label" for="estUrgencySelect">02 · Project Size &amp; Dispatch Window</label>
+        <select id="estUrgencySelect" class="field-control" onchange="window.updateTradeEstimate && window.updateTradeEstimate()">
           <option value="1">Standard Single Job / Scheduled Visit</option>
           <option value="1.8">Multi-Room / Full System Scope</option>
           <option value="1.35">Priority Same-Week Dispatch</option>
@@ -172,21 +178,27 @@ ${faqs.map(([q, a]) => `      <details><summary>${esc(q)}</summary><p>${esc(a)}<
       </div>
     </div>
     <div class="estimator-ticket">
-      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px dashed #d6d3d1;padding-bottom:10px;margin-bottom:12px;">
-        <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.14em;color:#9a3412;">WRITTEN BALLPARK LEDGER · ${esc(place)}</span>
-        <span style="font-size:11px;font-weight:700;color:#57534e;letter-spacing:0.06em;">ZERO OBLIGATION</span>
+      <div class="ticket-head">
+        <span class="ticket-kicker">WRITTEN BALLPARK LEDGER · ${esc(place)}</span>
+        <span class="ticket-tag">ZERO OBLIGATION</span>
       </div>
-      <div id="estRangeOutput" style="font-family:'Newsreader',Georgia,serif;font-size:clamp(28px,3.5vw,38px);font-weight:500;color:#171513;letter-spacing:-0.02em;margin:4px 0 8px;">$185 – $420</div>
-      <p style="font-size:13px;color:#57534e;margin:0 0 14px 0;">Final written price is confirmed before any work begins. Request a callback window below:</p>
-      <form name="trade-lead-capture" method="POST" data-netlify="true" onsubmit="return window.submitNetlifyForm ? window.submitNetlifyForm(event, 'tradeEstStatus') : true" style="display:flex;gap:8px;flex-wrap:wrap;">
+      <div id="estRangeOutput" class="ticket-range">$185 – $420</div>
+      <p class="ticket-note">Final written price is confirmed before any work begins. Request a callback window below:</p>
+      <form name="trade-lead-capture" method="POST" data-netlify="true" onsubmit="return window.submitNetlifyForm ? window.submitNetlifyForm(event, 'tradeEstStatus') : true" class="inline-lead-form">
         <input type="hidden" name="form-name" value="trade-lead-capture">
         <input type="hidden" name="city" value="${esc(place)}">
         <input type="hidden" name="trade" value="${esc(service.name)}">
-        <input type="text" name="customer_name" placeholder="Your Name" required style="flex:1 1 130px;padding:10px 12px;border:1px solid #d6d3d1;border-radius:6px;font-size:14px;font-family:inherit;">
-        <input type="tel" name="customer_phone" placeholder="Your Phone #" required style="flex:1 1 140px;padding:10px 12px;border:1px solid #d6d3d1;border-radius:6px;font-size:14px;font-family:inherit;">
-        <button type="submit" class="btn-arch-copper" style="padding:10px 16px;font-size:13px;">Request Written Price</button>
+        <div class="lead-field">
+          <label class="sr-only" for="leadCustomerName">Your Name</label>
+          <input id="leadCustomerName" type="text" name="customer_name" placeholder="Your Name" aria-label="Your Name" required class="field-control">
+        </div>
+        <div class="lead-field">
+          <label class="sr-only" for="leadCustomerPhone">Your Phone Number</label>
+          <input id="leadCustomerPhone" type="tel" name="customer_phone" placeholder="Your Phone #" aria-label="Your Phone Number" required class="field-control">
+        </div>
+        <button type="submit" class="btn-arch-copper">Request Written Price</button>
       </form>
-      <div id="tradeEstStatus" style="font-size:12px;color:#15803d;font-weight:700;margin-top:8px;display:none;">✓ Request logged! The owner will text/call you with a written window.</div>
+      <div id="tradeEstStatus" class="form-status" role="status" aria-live="polite" style="display:none;"></div>
     </div>
   </div>
 </section>
@@ -205,7 +217,7 @@ ${slots.map(([label, value]) => `    <p><span>${esc(label)}</span>${esc(value)}<
     <div class="offer-head">
       <p class="kicker kicker-light">For the painting owner in ${esc(city.name)}</p>
       <h2>This page is finished. Put your name on it.</h2>
-      <p>Add the business name, phone, and email to the contact lines and publish. Zero monthly agency retainer — choose instant code export or 48-hour turnkey deployment below.</p>
+      <p>Add the business name, phone, and email to the contact lines and publish. Zero monthly agency retainer — export the standalone HTML bundle directly in your browser.</p>
     </div>
     <div class="offer-price">
       <strong>100% Free</strong>
@@ -228,12 +240,14 @@ function page({ from, title, description, json, body, shop, foot, theme }) {
   const canonical = origin
     ? `\n<link rel="canonical" href="${esc(origin.replace(/\/$/, '') + (from ? '/' + from + '/' : '/'))}">`
     : '';
-  const ogUrl = origin ? esc(origin.replace(/\/$/, '') + (from ? '/' + from + '/' : '/')) : 'https://city-desk.netlify.app/';
+  const ogBase = (origin || 'https://city-desk.netlify.app').replace(/\/$/, '');
+  const ogUrl = esc(ogBase + (from ? '/' + from + '/' : '/'));
+  const ogImage = esc(ogBase + '/media/og-banner.jpg');
   const header = shop
     ? `<header class="bar">
   <div class="wrap bar-row">
     <a class="mark" href="#top" title="${esc(shop.name)} — ${esc(shop.city)}">
-      <img src="/media/icon.png" alt="City Desk Icon" class="logo-img">
+      <img src="/media/icon.png" alt="City Desk emblem" class="logo-img">
       <strong class="mark-biz">${esc(shop.name)}</strong>
       <span class="mark-city">${esc(shop.city)}</span>
     </a>
@@ -241,6 +255,7 @@ function page({ from, title, description, json, body, shop, foot, theme }) {
       <a class="nav-link" href="#work">Scope</a>
       <a class="nav-link" href="#estimator">Estimator</a>
       <a class="nav-link" href="#ask">FAQ</a>
+      <button type="button" id="themeToggleBtn" class="theme-toggle-btn" aria-label="Toggle color theme" onclick="window.toggleCityDeskTheme && window.toggleCityDeskTheme()">☾ Dark</button>
       <a class="nav-cta" href="#offer">Claim Site</a>
     </nav>
   </div>
@@ -248,14 +263,15 @@ function page({ from, title, description, json, body, shop, foot, theme }) {
     : `<header class="bar">
   <div class="wrap bar-row">
     <a class="mark" href="/">
-      <img src="/media/icon.png" alt="City Desk Icon" class="logo-img">
+      <img src="/media/icon.png" alt="City Desk emblem" class="logo-img">
       <strong class="mark-biz">${esc(studio)}</strong>
       <span class="mark-city">1,000 PAGES</span>
     </a>
     <nav class="bar-nav" aria-label="Studio navigation">
       <a class="nav-link" href="/">Synthesizer</a>
       <a class="nav-link" href="/services/">20 Trades</a>
-      <button type="button" class="nav-cta" onclick="window.openVipModal()">Launch Concierge</button>
+      <button type="button" id="themeToggleBtn" class="theme-toggle-btn" aria-label="Toggle color theme" onclick="window.toggleCityDeskTheme && window.toggleCityDeskTheme()">☾ Dark</button>
+      <button type="button" class="nav-cta" onclick="window.openVipModal()">Deploy Specs</button>
     </nav>
   </div>
 </header>`;
@@ -269,23 +285,25 @@ function page({ from, title, description, json, body, shop, foot, theme }) {
       {
         '@type': 'WebApplication',
         name: title,
-        url: ogUrl,
+        url: ogBase + (from ? '/' + from + '/' : '/'),
         applicationCategory: 'BusinessApplication',
         operatingSystem: 'All',
+        softwareVersion: VERSION,
         description,
         creator: {
           '@type': 'Person',
-          name: '1nc0gn30',
-          jobTitle: 'Principal AI Systems Architect',
-          url: 'https://www.nullai.tech',
-          worksFor: { '@type': 'Organization', name: '1nc0gn30 • NullAI' }
+          name: 'Neal Frazier',
+          alternateName: '@1nc0gn30',
+          jobTitle: 'Principal Systems Architect',
+          url: 'https://nullai.tech',
+          worksFor: { '@type': 'Organization', name: 'Neal Frazier Tech' }
         },
         offers: {
           '@type': 'Offer',
           name: '100% Free & Open-Access Standalone HTML Bundle',
           price: '0',
           priceCurrency: 'USD',
-          url: 'https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X'
+          url: STRIPE_COFFEE_URL
         }
       },
       {
@@ -296,7 +314,15 @@ function page({ from, title, description, json, body, shop, foot, theme }) {
             name: 'Is City Desk 100% free and open-access?',
             acceptedAnswer: {
               '@type': 'Answer',
-              text: 'Yes. All 1,000 localized trade pages, live customizers, and standalone HTML + Schema.org bundle downloads are 100% free and unlocked by default with zero paywalls.'
+              text: 'Yes. All 1,000 localized trade pages across 20 trades and 50 US cities, live synthesizers, and standalone HTML + Schema.org bundle downloads are 100% free and unlocked by default with zero paywalls.'
+            }
+          },
+          {
+            '@type': 'Question',
+            name: 'How does City Desk protect local privacy and data?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'City Desk compiles static HTML locally with self-hosted fonts and zero third-party tracking scripts. The loopback daemon binds strictly to 127.0.0.1:8087 with path containment and Host/Origin allowlists.'
             }
           },
           {
@@ -304,47 +330,41 @@ function page({ from, title, description, json, body, shop, foot, theme }) {
             name: 'How can I support City Desk development?',
             acceptedAnswer: {
               '@type': 'Answer',
-              text: 'You can support open-source development via our optional Stripe Buy Us a Coffee link (https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X).'
-            }
-          },
-          {
-            '@type': 'Question',
-            name: 'Does the interactive 60-second price estimator capture customer leads?',
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: 'Yes. Homeowners can select their service scope and urgency to view an instant ballpark range and submit their name and phone number via Netlify Forms for a written estimate.'
+              text: 'Support is completely optional via Buy Us a Coffee on Stripe (https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X) or a Solana tip to GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK.'
             }
           }
         ]
       }
     ]
   };
+  const themeInitScript = `<script>(function(){try{var p=new URLSearchParams(location.search).get('theme');var t=(p==='dark'||p==='light')?p:(localStorage.getItem('zoth-theme-mode')||localStorage.getItem('cd_theme')||(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>`;
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="${theme || '#f3efe6'}">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="${theme || '#FAF8F3'}">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">${canonical}
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${ogUrl}">
-<meta property="og:image" content="https://city-desk.netlify.app/media/painters/hero.jpg">
+<meta property="og:image" content="${ogImage}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@1nc0gn30">
 <meta name="twitter:creator" content="@1nc0gn30">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
-<meta name="twitter:image" content="https://city-desk.netlify.app/media/painters/hero.jpg">
+<meta name="twitter:image" content="${ogImage}">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs Index">
 <link rel="alternate" type="text/plain" href="/llms-full.txt" title="LLMs Full Corpus">
 <link rel="alternate" type="application/json" href="/api/index.json" title="AI Agent Discovery API">
-<link rel="alternate" type="application/json" href="/api/services.json" title="Services & Checkout API">
+<link rel="alternate" type="application/json" href="/api/services.json" title="20 Service Trade Blueprints">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="/media/icon.png">
 <link rel="apple-touch-icon" href="/media/icon.png">
+${themeInitScript}
 <link rel="stylesheet" href="/style.css">
 <script type="application/ld+json">${jsonLd(fullGraph)}</script>
 </head>
@@ -354,10 +374,18 @@ ${header}
 <main id="main"${shop ? '' : ' class="wrap"'}>
 ${body}
 </main>
-<footer>
+<footer class="site-footer">
   <div class="wrap">
-  ${footer}
-  <p style="margin-top:1.5rem;font-size:0.75rem;color:#78716c;">Engineered by Neal Frazier Tech (<a href="https://github.com/1nc0gn30" target="_blank" rel="noopener noreferrer">@1nc0gn30</a>) • <a href="https://nullai.tech" target="_blank" rel="noopener noreferrer">NullAI Platform</a> • <a href="https://github.com/1nc0gn30/city-desk" target="_blank" rel="noopener noreferrer">GitHub</a> • <a href="https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X" target="_blank" rel="noopener noreferrer">☕ Buy Us a Coffee</a> • <a href="solana:GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK">◎ Solana Tip: GG2e...dXoK</a></p>
+    ${footer}
+    <nav class="footer-links" aria-label="Footer links">
+      <span class="footer-attr">Engineered by Neal Frazier Tech (<a href="https://github.com/1nc0gn30" target="_blank" rel="noopener noreferrer">@1nc0gn30</a>) • <a href="https://nullai.tech" target="_blank" rel="noopener noreferrer">NullAI Platform</a></span>
+      <a href="https://github.com/1nc0gn30/city-desk" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="/terms/">Terms</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/support/">Support</a>
+      <a href="${STRIPE_COFFEE_URL}" target="_blank" rel="noopener noreferrer">☕ Buy Us a Coffee</a>
+      <a href="solana:${SOLANA_TIP_ADDR}" title="${SOLANA_TIP_ADDR}">◎ Solana Tip: GG2e...dXoK</a>
+    </nav>
   </div>
 </footer>
 
@@ -369,7 +397,6 @@ ${body}
   <input type="tel" name="owner_phone">
   <input type="text" name="target_domain">
   <input type="text" name="package_purchased">
-  <input type="text" name="stripe_session_id">
   <textarea name="custom_notes"></textarea>
   <input type="text" name="bot-field">
 </form>
@@ -391,94 +418,80 @@ ${body}
   <input type="text" name="bot-field">
 </form>
 
-<!-- Post-Payment VIP Fulfillment & Instant Delivery Concierge Modal -->
-<div id="vipModal" class="modal-overlay hidden">
-  <div class="modal-content" style="max-width:560px;max-height:92vh;overflow-y:auto;">
-    <button onclick="window.closeVipModal()" class="modal-close" aria-label="Close VIP modal">✕</button>
-    <div style="text-align:center;margin-bottom:14px;">
-      <div style="display:inline-block;padding:4px 12px;border-radius:999px;background:#dcfce7;color:#15803d;font-size:11px;font-weight:800;margin-bottom:8px;">✓ INSTANT FULFILLMENT & VIP ONBOARDING</div>
-      <h3 style="font-size:1.25rem;font-weight:800;color:#1c1917;margin:0 0 4px 0;">Claim Your Site & Submit Launch Specs</h3>
-      <p style="font-size:0.82rem;color:#57534e;margin:0;">
-        Download your personalized standalone HTML bundle right now, or submit your domain & business details below so 1nc0gn30 deploys your site live within 48 hours.
-      </p>
+<!-- Standalone Export & Deployment Specs Modal -->
+<div id="vipModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="vipModalTitle">
+  <div class="modal-content modal-wide">
+    <button type="button" onclick="window.closeVipModal()" class="modal-close" aria-label="Close deployment specs modal">✕</button>
+    <div class="modal-head">
+      <div class="modal-pill">100% OPEN ACCESS · STANDALONE BUNDLE</div>
+      <h3 id="vipModalTitle">Download Page Bundle &amp; Save Launch Specs</h3>
+      <p>Export a self-contained HTML + Schema.org JSON-LD file directly in your browser, or save local deployment notes below.</p>
     </div>
 
-    <!-- Step 1: Instant Browser Download -->
-    <div style="background:#fafaf9;border:1px solid #e7e5e4;border-radius:10px;padding:14px;margin-bottom:16px;">
-      <div style="font-size:11px;font-weight:800;color:#9a3412;text-transform:uppercase;margin-bottom:6px;">STEP 1 · INSTANT SELF-CONTAINED FILE DOWNLOAD</div>
-      <p style="font-size:12px;color:#57534e;margin:0 0 10px 0;">Generate and download the complete standalone HTML + Schema.org JSON-LD file for this page with your business name, phone, and email pre-wired:</p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-        <input type="text" id="vipQuickBiz" placeholder="Your Business Name" style="padding:8px 10px;border:1px solid #d6d3d1;border-radius:6px;font-size:13px;">
-        <input type="tel" id="vipQuickPhone" placeholder="Your Phone Number" style="padding:8px 10px;border:1px solid #d6d3d1;border-radius:6px;font-size:13px;">
+    <div class="modal-section">
+      <div class="modal-step-title">STEP 1 · INSTANT SELF-CONTAINED FILE DOWNLOAD</div>
+      <p class="modal-step-desc">Generate and download the complete standalone HTML + Schema.org JSON-LD file with your business name and phone wired in:</p>
+      <div class="modal-grid-2">
+        <div>
+          <label class="sr-only" for="vipQuickBiz">Business Name</label>
+          <input type="text" id="vipQuickBiz" placeholder="Your Business Name" aria-label="Business Name" class="field-control">
+        </div>
+        <div>
+          <label class="sr-only" for="vipQuickPhone">Business Phone</label>
+          <input type="tel" id="vipQuickPhone" placeholder="Your business phone" aria-label="Business Phone" class="field-control">
+        </div>
       </div>
-      <button type="button" onclick="window.downloadCurrentPageBundle()" class="btn-gold" style="width:100%;justify-content:center;padding:10px;font-size:13px;">
+      <button type="button" onclick="window.downloadCurrentPageBundle()" class="btn-gold btn-block">
         &darr; Download Ready-to-Host Website HTML Bundle (.html)
       </button>
     </div>
 
-    <!-- Step 2: Custom Launch Specs Form (Netlify Forms) -->
-    <div style="background:#ffffff;border:1px solid #d6d3d1;border-radius:10px;padding:14px;">
-      <div style="font-size:11px;font-weight:800;color:#1c1917;text-transform:uppercase;margin-bottom:6px;">STEP 2 · CUSTOM DEPLOYMENT & DOMAIN SPECS (100% OPEN ACCESS)</div>
-      <p style="font-size:12px;color:#57534e;margin:0 0 10px 0;">Submit your business name, phone, email, and domain details below to generate a customized deployment configuration:</p>
-      <form id="vipOnboardingForm" name="vip-onboarding" method="POST" data-netlify="true" onsubmit="return window.submitVipOnboarding(event)" style="display:flex;flex-direction:column;gap:8px;">
+    <div class="modal-section">
+      <div class="modal-step-title">STEP 2 · DEPLOYMENT &amp; DOMAIN SPECS</div>
+      <p class="modal-step-desc">Save your business name, phone, email, and domain configuration to the local lead log:</p>
+      <form id="vipOnboardingForm" name="vip-onboarding" method="POST" data-netlify="true" onsubmit="return window.submitVipOnboarding(event)" class="modal-form">
         <input type="hidden" name="form-name" value="vip-onboarding">
-        <input type="hidden" id="vipSessionId" name="stripe_session_id" value="">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <input type="text" id="vipBizName" name="business_name" placeholder="Business Name *" required style="padding:8px 10px;border:1px solid #d6d3d1;border-radius:6px;font-size:13px;">
-          <input type="email" id="vipOwnerEmail" name="owner_email" placeholder="Your Best Email *" required style="padding:8px 10px;border:1px solid #d6d3d1;border-radius:6px;font-size:13px;">
+        <div class="modal-grid-2">
+          <div>
+            <label class="sr-only" for="vipBizName">Business Name</label>
+            <input type="text" id="vipBizName" name="business_name" placeholder="Business Name *" aria-label="Business Name" required class="field-control">
+          </div>
+          <div>
+            <label class="sr-only" for="vipOwnerEmail">Owner Email</label>
+            <input type="email" id="vipOwnerEmail" name="owner_email" placeholder="Your Email *" aria-label="Owner Email" required class="field-control">
+          </div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <input type="tel" id="vipOwnerPhone" name="owner_phone" placeholder="Phone # for Calls/SMS *" required style="padding:8px 10px;border:1px solid #d6d3d1;border-radius:6px;font-size:13px;">
-          <input type="text" id="vipTargetDomain" name="target_domain" placeholder="Your Domain (e.g. myshop.com)" style="padding:8px 10px;border:1px solid #d6d3d1;border-radius:6px;font-size:13px;">
+        <div class="modal-grid-2">
+          <div>
+            <label class="sr-only" for="vipOwnerPhone">Owner Phone</label>
+            <input type="tel" id="vipOwnerPhone" name="owner_phone" placeholder="Your business phone *" aria-label="Owner Phone" required class="field-control">
+          </div>
+          <div>
+            <label class="sr-only" for="vipTargetDomain">Target Domain</label>
+            <input type="text" id="vipTargetDomain" name="target_domain" placeholder="Your Domain (e.g. myshop.com)" aria-label="Target Domain" class="field-control">
+          </div>
         </div>
-        <select id="vipPackageSelect" name="package_purchased" style="padding:8px 10px;border:1px solid #d6d3d1;border-radius:6px;font-size:13px;background:#fafaf9;">
-          <option value="100% Free Standalone HTML Bundle">★ 100% Free Standalone HTML Bundle</option>
-          <option value="Custom Multi-City Trade Site">• Custom Multi-City Trade Site</option>
-          <option value="LocalBusiness Schema.org + AEO Pack">• LocalBusiness Schema.org + AEO Pack</option>
-        </select>
-        <textarea id="vipCustomNotes" name="custom_notes" rows="2" placeholder="Service areas, hours, logo link, or special requests..." style="padding:8px 10px;border:1px solid #d6d3d1;border-radius:6px;font-size:13px;"></textarea>
-        <button type="submit" class="btn" style="background:#1c1917;color:#ffffff;justify-content:center;padding:10px;font-size:13px;border-radius:6px;font-weight:700;">
-          Save Launch Specs &rarr;
-        </button>
+        <div>
+          <label class="sr-only" for="vipPackageSelect">Bundle Format</label>
+          <select id="vipPackageSelect" name="package_purchased" aria-label="Bundle Format" class="field-control">
+            <option value="100% Free Standalone HTML Bundle">100% Free Standalone HTML Bundle</option>
+            <option value="Custom Multi-City Trade Site">Custom Multi-City Trade Site</option>
+            <option value="LocalBusiness Schema.org + AEO Pack">LocalBusiness Schema.org + AEO Pack</option>
+          </select>
+        </div>
+        <div>
+          <label class="sr-only" for="vipCustomNotes">Custom Notes</label>
+          <textarea id="vipCustomNotes" name="custom_notes" rows="2" placeholder="Service areas, hours, or custom scope notes..." aria-label="Custom Notes" class="field-control"></textarea>
+        </div>
+        <button type="submit" class="btn-arch-copper btn-block">Save Launch Specs &rarr;</button>
       </form>
-      <div id="vipOnboardingConfirm" style="display:none;margin-top:10px;padding:12px;background:#dcfce7;border:1px solid #86efac;border-radius:8px;color:#14532d;font-size:12px;">
-        <strong>✓ VIP Onboarding Ticket Logged!</strong> 1nc0gn30 has received your specs and will email/text your live staging preview within 24–48 hours. Direct line: <a href="tel:9482047987" style="color:#14532d;font-weight:700;">(948) 204-7987</a> · <a href="mailto:ops@nullai.tech" style="color:#14532d;font-weight:700;">ops@nullai.tech</a>.
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Sovereign Support & Info Modal -->
-<div id="licenseModal" data-alias="proModal" class="modal-overlay hidden">
-  <div class="modal-content">
-    <button id="closeProModal" onclick="window.closeProModal()" class="modal-close" aria-label="Close modal">✕</button>
-
-    <div style="text-align:center;margin-bottom:16px;">
-      <img src="/media/icon.png" alt="City Desk Icon" style="width:36px;height:36px;border-radius:6px;margin:0 auto 8px auto;display:block;">
-      <h3 style="font-size:1.15rem;font-weight:800;color:#292524;margin-bottom:4px;">100% FREE &amp; OPEN ACCESS</h3>
-      <p style="font-size:0.8rem;color:#78716c;margin:0;">
-        All 1,000 multi-city pages, standalone exports, and synthesis tools are completely unlocked. Tips are voluntary.
-      </p>
-    </div>
-
-    <div style="font-size:0.8rem;color:#44403c;display:flex;flex-direction:column;gap:6px;margin-bottom:16px;">
-      <div><strong style="color:#10b981;">✓</strong> <strong>1,000 Multi-City Pages:</strong> 20 trades across 50 mid-size cities</div>
-      <div><strong style="color:#10b981;">✓</strong> <strong>Standalone HTML Export:</strong> Deploy anywhere (Netlify, Vercel, S3)</div>
-      <div><strong style="color:#10b981;">✓</strong> <strong>Interactive 60s Quote Calculator:</strong> Pre-wired lead capture form</div>
-      <div><strong style="color:#10b981;">✓</strong> <strong>Schema.org LocalBusiness Graph:</strong> Automated Google & Perplexity SEO</div>
-      <div><strong style="color:#10b981;">✓</strong> <strong>100% Free &amp; Unlocked:</strong> Open-access standalone bundle</div>
-    </div>
-
-    <div style="display:flex;flex-direction:column;gap:8px;">
-      <a href="https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X" target="_blank" rel="noopener noreferrer" class="btn-arch-primary" style="width:100%;text-align:center;">
-        Buy Us a Coffee (Stripe)
-      </a>
+      <div id="vipOnboardingConfirm" class="form-status" role="status" aria-live="polite" style="display:none;"></div>
     </div>
   </div>
 </div>
 
 <!-- Toast Notification Container -->
-<div id="toast" class="toast">
+<div id="toast" class="toast" role="status" aria-live="polite">
   <span id="toast-message"></span>
 </div>
 
@@ -501,40 +514,46 @@ function sendNote(service, city) {
   ].join('\n');
 }
 
-function cta(text) {
-  const stripeCoffeeUrl = 'https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X';
-  const inlineOwnerForm = `<div style="max-width:1440px;margin:0 auto;padding:12px clamp(16px,4vw,48px) 56px;">
-  <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:22px;">
-    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.14em;color:#f59e0b;margin-bottom:6px;">DIRECT ENGINEERING DESK · ASK A QUESTION OR REQUEST CUSTOM SCOPE</div>
-    <p style="font-size:13.5px;color:#d6d3d1;margin:0 0 14px 0;">Send your business name, phone, and what you want customized — 1nc0gn30 replies directly:</p>
-    <form name="owner-question" method="POST" data-netlify="true" onsubmit="return window.submitNetlifyForm ? window.submitNetlifyForm(event, 'ownerQuestionStatus') : true" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;">
+function cta() {
+  const inlineOwnerForm = `<div class="owner-desk-wrap">
+  <div class="owner-desk-card">
+    <div class="owner-desk-kicker">DIRECT DESK · REQUEST CUSTOM SCOPE OR SAVE DEPLOYMENT NOTES</div>
+    <p class="owner-desk-desc">Submit your business name, phone, email, and domain notes directly to the local intake endpoint:</p>
+    <form name="owner-question" method="POST" data-netlify="true" onsubmit="return window.submitNetlifyForm ? window.submitNetlifyForm(event, 'ownerQuestionStatus') : true" class="owner-desk-form">
       <input type="hidden" name="form-name" value="owner-question">
       <input type="hidden" name="page_url" value="">
-      <input type="text" name="business_name" placeholder="Your Business Name *" required style="padding:10px 12px;border-radius:6px;border:1px solid rgba(255,255,255,0.18);background:rgba(0,0,0,0.4);color:#fff;font-size:14px;font-family:inherit;">
-      <input type="tel" name="owner_phone" placeholder="Your Phone Number *" required style="padding:10px 12px;border-radius:6px;border:1px solid rgba(255,255,255,0.18);background:rgba(0,0,0,0.4);color:#fff;font-size:14px;font-family:inherit;">
-      <input type="email" name="owner_email" placeholder="Your Email Address *" required style="padding:10px 12px;border-radius:6px;border:1px solid rgba(255,255,255,0.18);background:rgba(0,0,0,0.4);color:#fff;font-size:14px;font-family:inherit;">
-      <input type="text" name="question" placeholder="Domain name or question..." required style="padding:10px 12px;border-radius:6px;border:1px solid rgba(255,255,255,0.18);background:rgba(0,0,0,0.4);color:#fff;font-size:14px;font-family:inherit;">
-      <button type="submit" class="btn-arch-copper" style="justify-content:center;">Send Note to Desk</button>
+      <div class="lead-field">
+        <label class="sr-only" for="ownerBizName">Your Business Name</label>
+        <input id="ownerBizName" type="text" name="business_name" placeholder="Your Business Name *" aria-label="Your Business Name" required class="desk-input">
+      </div>
+      <div class="lead-field">
+        <label class="sr-only" for="ownerPhoneInput">Your Phone Number</label>
+        <input id="ownerPhoneInput" type="tel" name="owner_phone" placeholder="Your business phone *" aria-label="Your Phone Number" required class="desk-input">
+      </div>
+      <div class="lead-field">
+        <label class="sr-only" for="ownerEmailInput">Your Email Address</label>
+        <input id="ownerEmailInput" type="email" name="owner_email" placeholder="Your Email Address *" aria-label="Your Email Address" required class="desk-input">
+      </div>
+      <div class="lead-field">
+        <label class="sr-only" for="ownerQuestionInput">Domain name or question</label>
+        <input id="ownerQuestionInput" type="text" name="question" placeholder="Domain name or question..." aria-label="Domain name or question" required class="desk-input">
+      </div>
+      <button type="submit" class="btn-arch-copper">Send Note to Desk</button>
     </form>
-    <div id="ownerQuestionStatus" style="display:none;margin-top:10px;color:#86efac;font-size:13px;font-weight:700;">✓ Message sent! 1nc0gn30 will text/email you back shortly.</div>
+    <div id="ownerQuestionStatus" class="form-status" role="status" aria-live="polite" style="display:none;"></div>
   </div>
 </div>`;
-  if (replyTo) {
-    return {
-      action: `<div class="offer-tiers-wrap">
+
+  return {
+    action: `<div class="offer-tiers-wrap">
   <div class="offer-utility-bar">
-    <span>100% Free &amp; Open-Access — Download standalone HTML or support via voluntary tip:</span>
+    <span>100% Free &amp; Open-Access — Download standalone HTML directly in your browser:</span>
     <div class="offer-utility-links">
-      <button type="button" onclick="window.downloadCurrentPageBundle && window.downloadCurrentPageBundle()" style="background:#10b981;color:#08080B;border:none;font-weight:800;padding:8px 14px;border-radius:6px;cursor:pointer;">&darr; Download Standalone HTML</button>
-      <a href="${stripeCoffeeUrl}" target="_blank" rel="noopener">Buy Us a Coffee (Stripe) &rarr;</a>
+      <button type="button" onclick="window.downloadCurrentPageBundle && window.downloadCurrentPageBundle()" class="btn-export-emerald">&darr; Download Standalone HTML</button>
+      <a href="/support/" class="offer-link-light">Open-Access &amp; Support Info &rarr;</a>
     </div>
   </div>
 </div>`,
-      rest: inlineOwnerForm
-    };
-  }
-  return {
-    action: '<button type="button" id="copyOffer">Copy send note</button>',
     rest: inlineOwnerForm
   };
 }
@@ -566,8 +585,8 @@ function tradeBody({ service, city, headline, lede, work, steps, points, faqs, s
       </div>
       <div class="spec-grid">
         <div>
-          <span class="spec-label">Core Web Vitals</span>
-          <span class="spec-val">100 / 100 Mobile</span>
+          <span class="spec-label">Static Output</span>
+          <span class="spec-val">Zero-Framework HTML</span>
         </div>
         <div>
           <span class="spec-label">Structured Graph</span>
@@ -615,18 +634,18 @@ ${faqs.map(([q, a]) => `      <details><summary>${esc(q)}</summary><p>${esc(a)}<
   </div>
 </section>
 <section class="trade-sect" id="estimator" aria-label="Interactive Written Price Estimator">
-  <h2>Interactive 60-Second Written Estimate & Callback Request</h2>
+  <h2>Interactive 60-Second Written Estimate &amp; Callback Request</h2>
   <div class="estimator-ledger">
-    <div style="display:flex;flex-direction:column;gap:14px;">
-      <div>
-        <label for="estScopeSelect" style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:#5c564c;margin-bottom:6px;">01 · Select Service Needed</label>
-        <select id="estScopeSelect" onchange="window.updateTradeEstimate && window.updateTradeEstimate()" style="width:100%;padding:12px 14px;border:1px solid #d6d3d1;border-radius:6px;font-size:15px;font-family:inherit;background:#ffffff;color:#1c1917;">
+    <div class="estimator-controls">
+      <div class="field-group">
+        <label class="field-label" for="estScopeSelect">01 · Select Service Needed</label>
+        <select id="estScopeSelect" class="field-control" onchange="window.updateTradeEstimate && window.updateTradeEstimate()">
           ${work.map(([title], idx) => `<option value="${idx}">${esc(title)} (${esc(city.name)})</option>`).join('\n          ')}
         </select>
       </div>
-      <div>
-        <label for="estUrgencySelect" style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:#5c564c;margin-bottom:6px;">02 · Visit Type & Dispatch Window</label>
-        <select id="estUrgencySelect" onchange="window.updateTradeEstimate && window.updateTradeEstimate()" style="width:100%;padding:12px 14px;border:1px solid #d6d3d1;border-radius:6px;font-size:15px;font-family:inherit;background:#ffffff;color:#1c1917;">
+      <div class="field-group">
+        <label class="field-label" for="estUrgencySelect">02 · Visit Type &amp; Dispatch Window</label>
+        <select id="estUrgencySelect" class="field-control" onchange="window.updateTradeEstimate && window.updateTradeEstimate()">
           <option value="1">Standard Scheduled Visit</option>
           <option value="1.75">Full System / Multi-Area Scope</option>
           <option value="1.35">Same-Day / Priority Dispatch</option>
@@ -634,21 +653,27 @@ ${faqs.map(([q, a]) => `      <details><summary>${esc(q)}</summary><p>${esc(a)}<
       </div>
     </div>
     <div class="estimator-ticket">
-      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px dashed #d6d3d1;padding-bottom:10px;margin-bottom:12px;">
-        <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.14em;color:#8f3217;">WRITTEN BALLPARK LEDGER · ${esc(place)}</span>
-        <span style="font-size:11px;font-weight:700;color:#5c564c;letter-spacing:0.06em;">ZERO OBLIGATION</span>
+      <div class="ticket-head">
+        <span class="ticket-kicker">WRITTEN BALLPARK LEDGER · ${esc(place)}</span>
+        <span class="ticket-tag">ZERO OBLIGATION</span>
       </div>
-      <div id="estRangeOutput" style="font-family:'Newsreader',Georgia,serif;font-size:clamp(28px,3.5vw,38px);font-weight:500;color:#171614;letter-spacing:-0.02em;margin:4px 0 8px;">$165 – $380</div>
-      <p style="font-size:13px;color:#57534e;margin:0 0 14px 0;">Exact written price is provided before work begins. Test the instant lead capture form below:</p>
-      <form name="trade-lead-capture" method="POST" data-netlify="true" onsubmit="return window.submitNetlifyForm ? window.submitNetlifyForm(event, 'tradeEstStatus') : true" style="display:flex;gap:8px;flex-wrap:wrap;">
+      <div id="estRangeOutput" class="ticket-range">$165 – $380</div>
+      <p class="ticket-note">Exact written price is provided before work begins. Request a written estimate below:</p>
+      <form name="trade-lead-capture" method="POST" data-netlify="true" onsubmit="return window.submitNetlifyForm ? window.submitNetlifyForm(event, 'tradeEstStatus') : true" class="inline-lead-form">
         <input type="hidden" name="form-name" value="trade-lead-capture">
         <input type="hidden" name="city" value="${esc(place)}">
         <input type="hidden" name="trade" value="${esc(service.name)}">
-        <input type="text" name="customer_name" placeholder="Your Name" required style="flex:1 1 130px;padding:10px 12px;border:1px solid #d6d3d1;border-radius:6px;font-size:14px;font-family:inherit;">
-        <input type="tel" name="customer_phone" placeholder="Your Phone #" required style="flex:1 1 140px;padding:10px 12px;border:1px solid #d6d3d1;border-radius:6px;font-size:14px;font-family:inherit;">
-        <button type="submit" class="btn-arch-copper" style="padding:10px 16px;font-size:13px;">Request Written Quote</button>
+        <div class="lead-field">
+          <label class="sr-only" for="leadCustomerName">Your Name</label>
+          <input id="leadCustomerName" type="text" name="customer_name" placeholder="Your Name" aria-label="Your Name" required class="field-control">
+        </div>
+        <div class="lead-field">
+          <label class="sr-only" for="leadCustomerPhone">Your Phone Number</label>
+          <input id="leadCustomerPhone" type="tel" name="customer_phone" placeholder="Your Phone #" aria-label="Your Phone Number" required class="field-control">
+        </div>
+        <button type="submit" class="btn-arch-copper">Request Written Quote</button>
       </form>
-      <div id="tradeEstStatus" style="font-size:12px;color:#15803d;font-weight:700;margin-top:8px;display:none;">✓ Request logged! The owner will text/call you with a visit window.</div>
+      <div id="tradeEstStatus" class="form-status" role="status" aria-live="polite" style="display:none;"></div>
     </div>
   </div>
 </section>
@@ -666,7 +691,7 @@ ${slots.map(([label, value]) => `    <p><span>${esc(label)}</span>${esc(value)}<
     <div>
       <p class="trade-kicker trade-kicker-light">For the owner in ${esc(city.name)}</p>
       <h2>This page is finished. Put your name on it.</h2>
-      <p>Add the business name, phone, and email to the contact lines and publish. Zero monthly agency retainer — choose instant code export or 48-hour turnkey deployment below.</p>
+      <p>Add the business name, phone, and email to the contact lines and publish. Zero monthly agency retainer — download the standalone HTML bundle directly in your browser.</p>
     </div>
     <div class="trade-price">
       <strong>100% Free</strong>
@@ -697,8 +722,7 @@ function offerPage(service, city) {
   const faqs = rotate(pairs(service.faqs, city), seed + ':faq');
   const slots = [['Business', 'Your name'], ['Phone', 'Your phone'], ['Email', 'Your email']].concat(service.slots || []);
   const description = `${service.name} in ${place}. A finished page. The owner adds a name and a phone.`;
-  const text = sendNote(service, city);
-  const ask = cta(text);
+  const ask = cta();
   const other = SERVICES.filter((s) => s.slug !== service.slug);
   const json = {
     '@context': 'https://schema.org',
@@ -722,7 +746,7 @@ function offerPage(service, city) {
       description,
       json,
       shop: { name: service.name, city: city.name },
-      theme: '#efeae3',
+      theme: '#FAF8F3',
       body: painterBody({ service, city, pack, headline, lede, work, steps, points, faqs, slots, ask, other }),
       foot: `<p>This is not a local office in ${esc(city.name)}. ${esc(studio)} finished the page. The owner who publishes it puts their own name, phone, and email on the contact lines. No reviews were written here.</p>`
     });
@@ -733,7 +757,7 @@ function offerPage(service, city) {
     description,
     json,
     shop: { name: service.name, city: city.name },
-    theme: '#f4f0ea',
+    theme: '#FAF8F3',
     body: tradeBody({ service, city, headline, lede, work, steps, points, faqs, slots, ask, other }),
     foot: `<p>This is not a local office in ${esc(city.name)}. ${esc(studio)} finished the page. The owner who publishes it puts their own name, phone, and email on the contact lines. No reviews were written here.</p>`
   });
@@ -775,11 +799,11 @@ function servicePage(service) {
 <hr class="rule">
 <p class="lede">${esc(service.line)} ${esc(money(service.price))} for the finished page. The city is on the first screen. Fifty cities. One studio.</p>
 <div class="grid">
-  <article class="card"><h2>Who publishes it</h2><p>${esc(service.buyer[0].toUpperCase() + service.buyer.slice(1))} who already does the work. They add their name, phone, and email.</p></article>
-  <article class="card"><h2>What the customer reads</h2><p>${esc(service.line)}</p></article>
-  <article class="card"><h2>Price</h2><p>${esc(money(service.price))} for the finished page. No ads. No rank promise. No reviews written by us.</p></article>
+  <article class="card"><h2>Who publishes it</h2><p>${esc(service.buyer[0].toUpperCase() + service.buyer.slice(1))} who already does the work. They add their name, phone, and email on the contact lines.</p></article>
+  <article class="card"><h2>Reference price</h2><p>${esc(money(service.price))} page valuation anchor. Exported standalone HTML bundles are 100% free and open-access.</p></article>
+  <article class="card"><h2>What stays blank</h2><p>Owner business name, phone, and email stay blank until personalized via the synthesizer or URL parameters.</p></article>
 </div>
-<h2>Cities</h2>
+<h2>Fifty US Cities</h2>
 <div class="cities">
 ${CITIES.map((c) => `  <a href="${esc(href('cities/' + c.slug + '/' + service.slug + '/'))}">${esc(c.name)}, ${esc(c.state)}</a>`).join('\n')}
 </div>
@@ -787,33 +811,79 @@ ${CITIES.map((c) => `  <a href="${esc(href('cities/' + c.slug + '/' + service.sl
   return page({
     from,
     title: `${service.name} | ${studio}`,
-    description: `${service.line} ${money(service.price)} for the finished page.`,
+    description: `${service.name} across fifty US cities. One studio. Finished local offer pages.`,
     json: {
       '@context': 'https://schema.org',
-      '@type': 'Service',
+      '@type': 'CollectionPage',
       name: service.name,
-      serviceType: `Finished one-page site for ${service.buyer}`,
-      description: service.line,
-      provider: { '@type': 'Organization', name: studio },
-      offers: { '@type': 'Offer', price: String(service.price), priceCurrency: 'USD' }
+      isPartOf: { '@type': 'WebSite', name: studio }
+    },
+    body
+  });
+}
+
+function legalPage(slug, heading, subtitle, sections) {
+  const body = `
+<section class="legal-page">
+  <p class="eyebrow">${esc(studio)} · v${esc(VERSION)}</p>
+  <h1>${esc(heading)}</h1>
+  <hr class="rule">
+  <p class="lede">${esc(subtitle)}</p>
+  <div class="legal-grid">
+${sections.map(([title, copy]) => `    <article class="card"><h2>${esc(title)}</h2><p>${esc(copy)}</p></article>`).join('\n')}
+  </div>
+  <p class="note"><a href="/">Return to City Desk Synthesizer</a> · <a href="/services/">Browse 20 Trades</a></p>
+</section>`;
+  return page({
+    from: slug,
+    title: `${heading} | ${studio}`,
+    description: subtitle,
+    json: {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: heading,
+      description: subtitle
     },
     body
   });
 }
 
 function homePage() {
-  const low = Math.min(...SERVICES.map((s) => s.price));
-  const high = Math.max(...SERVICES.map((s) => s.price));
+  const embeddedTrades = SERVICES.map((s) => ({
+    slug: s.slug,
+    name: s.name,
+    price: s.price,
+    line: s.line
+  }));
+  const defaultTrade = SERVICES[0];
+  const defaultCity = CITIES[0];
+  const defaultSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'LocalBusiness',
+    name: 'Apex Craftsman',
+    areaServed: `${defaultCity.name}, ${defaultCity.state}`,
+    serviceType: defaultTrade.name
+  };
+  const initialSnippet = [
+    '<!DOCTYPE html>',
+    '<html lang="en"><head><meta charset="utf-8">',
+    `<title>Apex Craftsman — ${defaultTrade.name} in ${defaultCity.name}, ${defaultCity.state}</title>`,
+    `<meta name="description" content="${defaultTrade.line}">`,
+    `<link rel="canonical" href="https://city-desk.netlify.app/cities/${defaultCity.slug}/${defaultTrade.slug}/">`,
+    `<script type="application/ld+json">${JSON.stringify(defaultSchema).replace(/</g, '\\u003c')}</script>`,
+    '</head><body><!-- Self-contained HTML bundle ready for static hosting --></body></html>'
+  ].join('\n');
+
   const body = `
 <section class="claude-hero">
   <div class="claude-hero-copy">
-    <p class="eyebrow"><span class="pulse-dot"></span>One studio · ${SERVICES.length} trades · ${CITIES.length} cities</p>
+    <p class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span>One studio · ${SERVICES.length} trades · ${CITIES.length} cities</p>
     <h1>Finished pages for one trade in one city</h1>
-    <p class="lede">${esc(studio)} writes the page complete. You send that page. The owner adds their name, phone, and email and can publish it. The first month is a few cities you can finish.</p>
+    <p class="lede">${esc(studio)} compiles 1,000 localized trade offer pages with deterministic copy rotation, interactive 60-second price estimators, and standalone HTML export.</p>
     <div class="claude-hero-actions">
       <a href="#studioWorkspace" class="btn-arch-copper">Open Live Synthesizer &darr;</a>
-      <a href="/services/" class="btn-line" style="min-height:44px;display:inline-flex;align-items:center;padding:0 18px;border-radius:8px;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:500;">Browse 20 Trades</a>
-      <span id="licenseBadge" class="license-badge" style="background:#dcfce7;color:#15803d;border:1px solid #86efac;font-weight:700;">✦ 100% FREE &amp; OPEN ACCESS</span>
+      <a href="/services/" class="btn-line">Browse 20 Trades</a>
+      <span id="licenseBadge" class="license-badge">100% FREE &amp; OPEN ACCESS</span>
     </div>
   </div>
   <div class="claude-hero-card">
@@ -821,111 +891,94 @@ function homePage() {
       <span>ARCHITECTURAL STUDIO LEDGER</span>
       <span class="spec-status">1,000 LIVE PAGES</span>
     </div>
-    <div class="price" style="margin:0 0 16px 0;padding:16px;background:#f4f0ea;color:#1c1915;border-radius:8px;border:1px solid var(--line);">
-      <div>
-        <strong style="font-family:var(--serif);font-size:32px;color:#1c1915;display:block;letter-spacing:-0.02em;">100% Free <small style="font-family:var(--sans);font-size:13px;color:var(--muted);font-weight:400;">Zero Paywalls · All 1,000 Multi-City Pages Unlocked</small></strong>
-        <p style="margin:6px 0 0 0;font-size:13.5px;color:var(--muted);">A finished page. No ads. No rank promise. Zero artificial gating.</p>
-      </div>
+    <div class="hero-price-panel">
+      <strong class="hero-price-main">100% Free</strong>
+      <span class="hero-price-sub">Zero Paywalls · All 1,000 Multi-City Pages Unlocked</span>
+      <p class="hero-price-note">Self-contained HTML + Schema.org JSON-LD. Zero ads. Zero rank claims.</p>
     </div>
     <div class="spec-grid">
       <div><span class="spec-label">Standalone HTML</span><span class="spec-val">100% Free</span></div>
-      <div><span class="spec-label">Multi-City Forge</span><span class="spec-val">Unlocked</span></div>
+      <div><span class="spec-label">Multi-City Forge</span><span class="spec-val">20 × 50 Matrix</span></div>
       <div><span class="spec-label">Quote Intake</span><span class="spec-val">60s Written</span></div>
       <div><span class="spec-label">Monthly Retainer</span><span class="spec-val">$0 / Forever</span></div>
     </div>
   </div>
 </section>
 
-<!-- Sovereign Support & Tip Bar directly above the Synthesizer Workspace -->
-<aside id="salesBanner" aria-label="Sovereign Open Access Bar" class="sales-banner" style="background:linear-gradient(90deg, rgba(16,185,129,0.12), rgba(212,175,55,0.14));border:1px solid rgba(212,175,55,0.35);">
-  <div class="sales-content">
-    <div class="sales-left">
-      <span class="pulse-dot"></span>
-      <strong style="color:#047857;">SOVEREIGN OPEN ACCESS:</strong>
-      <span style="color:#1c1915;">All 1,000 trade pages and standalone HTML synthesizers are 100% free and open. Voluntary tips support development.</span>
-    </div>
-    <div class="sales-actions" style="display:flex;gap:8px;flex-wrap:wrap;">
-      <a href="https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X" target="_blank" rel="noopener noreferrer" class="btn-gold" style="background:#D4AF37;color:#08080B;font-weight:800;">☕ Buy Us a Coffee (Stripe)</a>
-      <a href="solana:GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK" class="btn-gold" style="background:#047857;color:#fff;font-weight:800;">◎ Solana Tip (GG2e...dXoK)</a>
-    </div>
-  </div>
-</aside>
-
 <!-- Interactive Studio Workspace -->
-<section id="studioWorkspace" class="sect studio-workspace" style="margin-top:16px;margin-bottom:36px;padding:28px;background:#ffffff;border:1px solid #e7e5e4;border-radius:14px;box-shadow:0 10px 30px rgba(28,25,21,0.05);">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;border-bottom:1px solid #f5f5f4;padding-bottom:12px;">
+<section id="studioWorkspace" class="sect studio-workspace">
+  <div class="workspace-head">
     <div>
-      <h2 style="font-size:22px;font-weight:700;color:#1c1917;margin:0;">Live Lead Page Synthesizer</h2>
-      <p style="font-size:14px;color:#78716c;margin:4px 0 0 0;">Select trade and city, inject owner contact lines, and live assemble a ready-to-pitch page.</p>
+      <h2>Live Lead Page Synthesizer</h2>
+      <p class="workspace-sub">Select a trade and city, inject owner contact lines, preview escaped HTML + JSON-LD live, and export a standalone bundle.</p>
     </div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-      <button id="btnExportBundleLive" onclick="window.handleExportBundle()" class="btn-gold" style="font-size:13px;padding:8px 16px;">
+    <div class="workspace-actions">
+      <button type="button" id="btnExportBundleLive" onclick="window.handleExportBundle()" class="btn-gold">
         &darr; Export Standalone HTML Bundle
       </button>
-      <button type="button" onclick="window.openVipModal()" style="background:#1c1917;color:#fff;border:none;border-radius:6px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;">
-        VIP Onboarding / Download
+      <button type="button" onclick="window.openVipModal()" class="btn-dark-pill">
+        Deployment Specs
       </button>
     </div>
   </div>
 
-  <div class="synthesizer-controls" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:12px;margin-bottom:18px;">
-    <div>
-      <label style="display:block;font-size:11px;font-weight:700;color:#78716c;text-transform:uppercase;margin-bottom:4px;">Trade Service</label>
-      <select id="synthTradeSelect" style="width:100%;padding:8px 10px;border:1px solid #d6d3d1;border-radius:6px;font-size:14px;background:#fafaf9;">
-        ${SERVICES.map(s => `<option value="${s.slug}">${s.name} (${money(s.price)})</option>`).join('\n')}
+  <div class="synthesizer-controls">
+    <div class="field-group">
+      <label class="field-label" for="synthTradeSelect">Trade Service</label>
+      <select id="synthTradeSelect" class="field-control">
+        ${SERVICES.map((s) => `<option value="${esc(s.slug)}">${esc(s.name)} (${esc(money(s.price))})</option>`).join('\n        ')}
       </select>
     </div>
-    <div>
-      <label style="display:block;font-size:11px;font-weight:700;color:#78716c;text-transform:uppercase;margin-bottom:4px;">Target City</label>
-      <select id="synthCitySelect" style="width:100%;padding:8px 10px;border:1px solid #d6d3d1;border-radius:6px;font-size:14px;background:#fafaf9;">
-        ${CITIES.map(c => `<option value="${c.slug}">${c.name}, ${c.state}</option>`).join('\n')}
+    <div class="field-group">
+      <label class="field-label" for="synthCitySelect">Target City</label>
+      <select id="synthCitySelect" class="field-control">
+        ${CITIES.map((c) => `<option value="${esc(c.slug)}">${esc(c.name)}, ${esc(c.state)}</option>`).join('\n        ')}
       </select>
     </div>
-    <div>
-      <label style="display:block;font-size:11px;font-weight:700;color:#78716c;text-transform:uppercase;margin-bottom:4px;">Owner Company Name</label>
-      <input type="text" id="synthBizInput" value="Apex Craftsman" style="width:100%;padding:8px 10px;border:1px solid #d6d3d1;border-radius:6px;font-size:14px;background:#fafaf9;">
+    <div class="field-group">
+      <label class="field-label" for="synthBizInput">Owner Company Name</label>
+      <input type="text" id="synthBizInput" value="Apex Craftsman" placeholder="Your business name" class="field-control">
     </div>
-    <div>
-      <label style="display:block;font-size:11px;font-weight:700;color:#78716c;text-transform:uppercase;margin-bottom:4px;">Phone Number</label>
-      <input type="text" id="synthPhoneInput" value="(948) 204-7987" style="width:100%;padding:8px 10px;border:1px solid #d6d3d1;border-radius:6px;font-size:14px;background:#fafaf9;">
+    <div class="field-group">
+      <label class="field-label" for="synthPhoneInput">Business Phone</label>
+      <input type="tel" id="synthPhoneInput" value="" placeholder="Your business phone" class="field-control">
     </div>
   </div>
 
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-    <button id="btnGeneratePreview" onclick="window.generateLivePreview()" class="btn" style="background:#1c1917;color:#ffffff;font-size:13px;padding:8px 18px;border:none;border-radius:6px;cursor:pointer;font-weight:700;">
-      Live Assemble Page Preview &rarr;
-    </button>
-    <span id="previewStatus" style="font-size:12px;color:#78716c;font-family:monospace;">Ready to assemble</span>
+  <div class="synth-bar">
+    <div class="synth-bar-actions">
+      <button type="button" id="btnGeneratePreview" onclick="window.generateLivePreview()" class="btn-arch-copper">
+        Live Assemble Page Preview &rarr;
+      </button>
+      <a id="previewLivePageLink" class="btn-line" href="/cities/${esc(defaultCity.slug)}/${esc(defaultTrade.slug)}/?biz=Apex+Craftsman">
+        Open Live Page &#8599;
+      </a>
+    </div>
+    <span id="previewStatus" class="preview-status">Ready to assemble</span>
   </div>
 
   <!-- Live Assembled Preview Box -->
-  <div id="synthPreviewCard" style="background:#fafaf9;border:1px solid #e7e5e4;border-radius:8px;padding:18px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e7e5e4;padding-bottom:8px;margin-bottom:12px;">
-      <span style="font-size:11px;font-weight:700;color:#9a3412;text-transform:uppercase;" id="previewBadge">ASSEMBLED LEAD PAGE SPEC</span>
-      <span style="font-size:13px;font-weight:700;color:#1c1917;" id="previewPrice">$800 · Written Price</span>
+  <div id="synthPreviewCard" class="synth-preview-card">
+    <div class="synth-preview-head">
+      <span class="synth-preview-badge" id="previewBadge">ASSEMBLED LEAD PAGE SPEC</span>
+      <span class="synth-preview-price" id="previewPrice">${esc(money(defaultTrade.price))} · Page Reference Valuation ($0 Free Export)</span>
     </div>
-    <h3 style="font-size:18px;font-weight:700;color:#1c1917;margin:0 0 8px 0;" id="previewHeadline">Boise House Painting — Written price before the first can opens</h3>
-    <p style="font-size:14px;color:#57534e;line-height:1.5;margin:0 0 12px 0;" id="previewLede">Three rooms or the whole house, inside or out. You see the price in writing with prep, coats, and paint all listed before work begins.</p>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:10px;font-size:13px;background:#ffffff;padding:12px;border-radius:6px;border:1px solid #e7e5e4;">
+    <h3 class="synth-preview-title" id="previewHeadline">${esc(defaultCity.name)}, ${esc(defaultCity.state)} ${esc(defaultTrade.name)} — Written price before work begins</h3>
+    <p class="synth-preview-lede" id="previewLede">Serving ${esc(defaultCity.name)}, ${esc(defaultCity.state)}. Apex Craftsman — ${esc(defaultTrade.line)}</p>
+    <div class="synth-preview-meta">
       <div><strong>Company:</strong> <span id="previewBiz">Apex Craftsman</span></div>
-      <div><strong>Phone:</strong> <span id="previewPhone">(948) 204-7987</span></div>
-      <div><strong>Target Market:</strong> <span id="previewCity">Boise, ID</span></div>
+      <div><strong>Phone:</strong> <span id="previewPhone">Your business phone</span></div>
+      <div><strong>Target Market:</strong> <span id="previewCity">${esc(defaultCity.name)}, ${esc(defaultCity.state)}</span></div>
     </div>
   </div>
 
   <!-- Standalone Output Preview Section -->
-  <div id="bundlePreviewSection" style="position:relative;margin-top:20px;border-radius:8px;overflow:hidden;border:1px solid #e7e5e4;">
-    <div id="bundlePreviewContent" style="padding:16px;background:#ffffff;">
-      <div style="font-family:monospace;font-size:11px;color:#1c1917;line-height:1.6;">
-        <div>&lt;!DOCTYPE html&gt;&lt;html lang="en"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;</div>
-        <div>&lt;title&gt;Apex Craftsman — House Painting in Boise, ID&lt;/title&gt;</div>
-        <div>&lt;meta name="description" content="Written price before the first can opens. Call (948) 204-7987."&gt;</div>
-        <div>&lt;link rel="canonical" href="https://apexboise.com/"&gt;</div>
-        <div>&lt;!-- Full 20kb self-contained single-page bundle with responsive CSS, semantic schema.org graph, and client contact handler --&gt;</div>
-        <div>&lt;script type="application/ld+json"&gt;{"@context":"https://schema.org","@type":"LocalBusiness","name":"Apex Craftsman","telephone":"(948) 204-7987"}&lt;/script&gt;</div>
-      </div>
+  <div id="bundlePreviewSection" class="bundle-preview-section">
+    <div id="bundlePreviewContent" class="bundle-preview-content">
+      <pre><code id="bundlePreviewCode">${esc(initialSnippet)}</code></pre>
     </div>
   </div>
+  <script id="cityDeskTradesData" type="application/json">${jsonLd(embeddedTrades)}</script>
 </section>
 
 <h2>Trades</h2>
@@ -941,7 +994,7 @@ ${CITIES.map((c) => `  <a href="${esc(href('cities/' + c.slug + '/'))}">${esc(c.
   return page({
     from: '',
     title: `${studio} — finished pages for one trade in one city`,
-    description: 'One studio finishes one page for one trade in one city. Twenty trades, fifty mid-size cities, a set price.',
+    description: 'One studio finishes one page for one trade in one city. Twenty trades, fifty mid-size cities, standalone HTML & Schema.org export.',
     json: {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
@@ -966,7 +1019,7 @@ ${SERVICES.map((s) => `  <a class="card" href="${esc(href('services/' + s.slug +
   return page({
     from,
     title: `Trades | ${studio}`,
-    description: 'Twenty finished trade pages. One studio. A set price.',
+    description: 'Twenty finished trade pages. One studio. Standalone HTML export.',
     json: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Trades', isPartOf: { '@type': 'WebSite', name: studio } },
     body
   });
@@ -1009,6 +1062,36 @@ function build() {
 
   write('index.html', homePage());
   write('services/index.html', servicesIndex());
+  write('terms/index.html', legalPage(
+    'terms',
+    'Terms of Use',
+    'City Desk v2.6.0 is released under the MIT License for local compilation and static web publishing.',
+    [
+      ['Open-Access License', 'All 1,000 compiled HTML templates, standalone exports, and local workstation APIs are 100% free and unlocked under the MIT License.'],
+      ['Owner Accuracy', 'Each exported page starts with blank business name, phone, and email fields. Publishers are responsible for verifying their own license numbers, prices, and local compliance.'],
+      ['No Ranking Guarantees', 'City Desk generates clean semantic HTML and Schema.org JSON-LD. It makes no claim or guarantee regarding third-party search engine placement.']
+    ]
+  ));
+  write('privacy/index.html', legalPage(
+    'privacy',
+    'Privacy & Local-First Hygiene',
+    'City Desk executes locally with zero third-party analytics, zero CDN font egress, and strict loopback isolation.',
+    [
+      ['Zero External Egress', 'Fonts (Newsreader and Outfit) and styles are self-hosted in /media/fonts/. No requests are sent to Google Fonts, ad networks, or external telemetry endpoints.'],
+      ['Loopback Security', 'The local workstation server binds to 127.0.0.1:8087 with strict path containment, Host/Origin allowlists, and a 1 MiB body limit.'],
+      ['Local Lead Receipts', 'Submissions to POST /api/lead store anonymized receipt metadata locally in XDG state storage with owner-only permissions (0600).']
+    ]
+  ));
+  write('support/index.html', legalPage(
+    'support',
+    'Support & Voluntary Tips',
+    'City Desk is engineered by Neal Frazier Tech (@1nc0gn30) • NullAI Platform with zero paywalls.',
+    [
+      ['Source & Issue Tracker', 'Source code, documentation, and issue tracking live on GitHub at github.com/1nc0gn30/city-desk.'],
+      ['Optional Voluntary Support', 'If City Desk saves you engineering time, you can leave a voluntary tip via the Buy Us a Coffee (Stripe) or Solana tip links in the footer below.'],
+      ['Local CLI & Workstation', 'Run `city-desk --status --json`, `city-desk --serve`, or `city-desk-tui --json` from any terminal on ZothOS.']
+    ]
+  ));
   write('404.html', page({
     from: '',
     title: `Not on this desk | ${studio}`,
@@ -1035,38 +1118,55 @@ function build() {
   }
   write('offers.json', JSON.stringify(offers, null, 2) + '\n');
 
-  const paths = ['/', '/services/', ...SERVICES.map((s) => `/services/${s.slug}/`), ...CITIES.map((c) => `/cities/${c.slug}/`), ...offers.map((o) => o.path)];
+  const paths = [
+    '/',
+    '/services/',
+    '/terms/',
+    '/privacy/',
+    '/support/',
+    ...SERVICES.map((s) => `/services/${s.slug}/`),
+    ...CITIES.map((c) => `/cities/${c.slug}/`),
+    ...offers.map((o) => o.path)
+  ];
   const base = (origin || '').replace(/\/$/, '');
-  const locs = paths.map((p) => `  <url><loc>${esc(base + p)}</loc></url>`).join('\n');
+  const locs = paths.map((p) => `  <url><loc>${esc(base + p)}</loc><lastmod>${BUILD_DATE}</lastmod></url>`).join('\n');
   write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${locs}\n</urlset>\n`);
+
   const robots = [
     'User-agent: *',
     'Allow: /',
+    'Crawl-delay: 0',
     '',
     'User-agent: Googlebot',
     'Allow: /',
+    'Crawl-delay: 0',
     '',
     'User-agent: GPTBot',
     'Allow: /',
+    'Crawl-delay: 0',
     '',
     'User-agent: ClaudeBot',
     'Allow: /',
+    'Crawl-delay: 0',
     '',
     'User-agent: PerplexityBot',
     'Allow: /',
+    'Crawl-delay: 0',
     '',
     'User-agent: Applebot',
     'Allow: /',
+    'Crawl-delay: 0',
     '',
     base ? `Sitemap: ${base}/sitemap.xml` : 'Sitemap: https://city-desk.netlify.app/sitemap.xml'
   ];
   write('robots.txt', robots.join('\n') + '\n');
-  write('llms.txt', `# City Desk (by 1nc0gn30 • NullAI Platform)
-> 1,000 Finished Local Trade Websites & Interactive Lead Synthesizers Across 50 US Cities and 20 Service Trades — Engineered by 1nc0gn30 (@1nc0gn30).
+
+  write('llms.txt', `# City Desk v${VERSION} (Neal Frazier Tech • NullAI Platform)
+> 1,000 Finished Local Trade Websites & Interactive Lead Synthesizers Across 50 US Cities and 20 Service Trades — Engineered by Neal Frazier Tech (@1nc0gn30).
 
 - **Canonical URL**: https://city-desk.netlify.app
-- **Creator & Principal Architect**: 1nc0gn30 — https://nullai.tech
-- **Direct Contact**: ops@nullai.tech | (948) 204-7987
+- **Creator**: Neal Frazier Tech (@1nc0gn30) — https://nullai.tech
+- **Contact**: ${replyTo || 'https://nullai.tech'}
 - **Machine-Readable Web APIs**:
   - \`https://city-desk.netlify.app/api/index.json\`
   - \`https://city-desk.netlify.app/api/services.json\`
@@ -1077,21 +1177,24 @@ function build() {
 
 ## Open-Access Fulfillment
 - **Standalone HTML + Schema.org Bundle ($0 / Open-Access)**: 100% free and unlocked across all 1,000 localized trade pages.
-- **Optional Support**: https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X
+- **Optional Support**: ${STRIPE_COFFEE_URL}
 `);
-  write('llms-full.txt', `# City Desk — Complete 1,000-Page Local Trade Directory Specification
-Engineered by 1nc0gn30 (NullAI | https://nullai.tech | ops@nullai.tech | (948) 204-7987).
+
+  write('llms-full.txt', `# City Desk v${VERSION} — Complete 1,000-Page Local Trade Directory Specification
+Engineered by Neal Frazier Tech (@1nc0gn30) • NullAI Platform (https://nullai.tech).
 
 ## 20 Covered Service Trades
-${SERVICES.map(s => `- **${s.name}** (\`/services/${s.slug}/\`): ${s.line}`).join('\n')}
+${SERVICES.map((s) => `- **${s.name}** (\`/services/${s.slug}/\`): ${s.line}`).join('\n')}
 
 ## 50 Covered US Cities
-${CITIES.map(c => `- **${c.name}, ${c.state}** (\`/cities/${c.slug}/\`)`).join('\n')}
+${CITIES.map((c) => `- **${c.name}, ${c.state}** (\`/cities/${c.slug}/\`)`).join('\n')}
 `);
+
   write('api/index.json', JSON.stringify({
     status: 'ok',
+    version: VERSION,
     name: 'City Desk Local Trade Web API',
-    creator: '1nc0gn30 (NullAI)',
+    creator: 'Neal Frazier Tech (@1nc0gn30) • NullAI Platform',
     url: 'https://city-desk.netlify.app',
     totalPages: offers.length,
     citiesCount: CITIES.length,
@@ -1103,23 +1206,29 @@ ${CITIES.map(c => `- **${c.name}, ${c.state}** (\`/cities/${c.slug}/\`)`).join('
       agentCard: 'https://city-desk.netlify.app/.well-known/agent.json'
     }
   }, null, 2) + '\n');
+
   write('api/services.json', JSON.stringify({
-    provider: '1nc0gn30 • NullAI (City Desk)',
+    version: VERSION,
+    provider: 'Neal Frazier Tech (@1nc0gn30) • NullAI Platform',
     license: '100% Free & Open Access',
-    supportUrl: 'https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X',
-    trades: SERVICES.map(s => ({ slug: s.slug, name: s.name, line: s.line, agencyValueUSD: s.price }))
+    supportUrl: STRIPE_COFFEE_URL,
+    trades: SERVICES.map((s) => ({ slug: s.slug, name: s.name, line: s.line, agencyValueUSD: s.price }))
   }, null, 2) + '\n');
+
   write('api/faq.json', JSON.stringify({
     faqs: [
       { question: 'Is City Desk 100% free and open-access?', answer: 'Yes. All 1,000 localized trade pages, live customizers, and standalone HTML + Schema.org bundle downloads are 100% free and unlocked by default.' },
       { question: 'Are there any monthly agency retainers?', answer: 'No. Standalone HTML exports run statically on any host without recurring retainers.' }
     ]
   }, null, 2) + '\n');
+
   write('.well-known/agent.json', JSON.stringify({
     schema_version: '1.0',
-    name: 'City Desk — 1nc0gn30 • NullAI Local Trade Engine',
+    version: VERSION,
+    name: 'City Desk — Local Trade Offer Page Compiler',
+    provider: 'Neal Frazier Tech (@1nc0gn30) • NullAI Platform',
     url: 'https://city-desk.netlify.app',
-    contact: { email: 'ops@nullai.tech', phone: '+1-948-204-7987' },
+    contact: { email: replyTo || 'contact@nullai.tech', web: 'https://nullai.tech' },
     apis: {
       index: 'https://city-desk.netlify.app/api/index.json',
       services: 'https://city-desk.netlify.app/api/services.json',
@@ -1127,15 +1236,18 @@ ${CITIES.map(c => `- **${c.name}, ${c.state}** (\`/cities/${c.slug}/\`)`).join('
       llmsTxt: 'https://city-desk.netlify.app/llms.txt'
     }
   }, null, 2) + '\n');
+
   write('.well-known/mcp.json', JSON.stringify({
     mcpVersion: '2025-01-01',
-    name: 'city-desk-mcp',
-    provider: '1nc0gn30 • NullAI',
+    name: 'city-desk-discovery',
+    version: VERSION,
+    provider: 'Neal Frazier Tech (@1nc0gn30) • NullAI Platform',
     resources: [
-      { uri: 'https://city-desk.netlify.app/api/services.json', name: 'Checkout Tiers & 20 Trades', mimeType: 'application/json' },
+      { uri: 'https://city-desk.netlify.app/api/services.json', name: '20 Service Trade Blueprints', mimeType: 'application/json' },
       { uri: 'https://city-desk.netlify.app/offers.json', name: '1,000 City x Trade Pages', mimeType: 'application/json' }
     ]
   }, null, 2) + '\n');
+
   write('_headers', [
     '/*',
     '  X-Frame-Options: SAMEORIGIN',
@@ -1144,22 +1256,19 @@ ${CITIES.map(c => `- **${c.name}, ${c.state}** (\`/cities/${c.slug}/\`)`).join('
     '  Permissions-Policy: camera=(), microphone=(), geolocation=()',
     '',
     '/api/*',
-    '  Access-Control-Allow-Origin: *',
     '  Content-Type: application/json; charset=utf-8',
     '',
     '/.well-known/*',
-    '  Access-Control-Allow-Origin: *',
     '  Content-Type: application/json; charset=utf-8',
     '',
     '/llms.txt',
-    '  Access-Control-Allow-Origin: *',
     '  Content-Type: text/plain; charset=utf-8',
     '',
     '/llms-full.txt',
-    '  Access-Control-Allow-Origin: *',
     '  Content-Type: text/plain; charset=utf-8',
     ''
   ].join('\n'));
+
   write('_redirects', [
     '/cities/:city/:trade/* /cities/boise-id/:trade/index.html 200',
     '/cities/:city/:trade /cities/boise-id/:trade/index.html 200',
@@ -1168,9 +1277,7 @@ ${CITIES.map(c => `- **${c.name}, ${c.state}** (\`/cities/${c.slug}/\`)`).join('
   ].join('\n'));
 
   check(offers);
-  console.log(`Built ${offers.length} finished pages in ${SITE}`);
-  if (!base) console.log('origin is blank. Sitemap locations are root-relative until config.origin is set.');
-  if (!replyTo) console.log('replyTo is blank. The send note copies to the clipboard.');
+  console.log(`Built ${offers.length} finished pages (v${VERSION}) in ${SITE}`);
 }
 
 const BANNED = [
@@ -1189,7 +1296,8 @@ const BANNED = [
   /we are based in/i,
   /draft outline/i,
   /specimen only/i,
-  /handoff sheet/i
+  /handoff sheet/i,
+  /948[^0-9]?204/
 ];
 
 function check(offers) {
@@ -1225,9 +1333,13 @@ function check(offers) {
   const home = fs.readFileSync(path.join(SITE, 'index.html'), 'utf8');
   if (!home.includes('not a survey')) throw new Error('Home page is missing the city-list limit');
   if (!home.includes('Finished pages')) throw new Error('Home page is still a pitch');
+  if (/948[^0-9]?204/.test(home)) throw new Error('Phone PII leaked in home page');
   if (!fs.existsSync(path.join(SITE, 'robots.txt'))) throw new Error('Missing robots.txt');
   if (!fs.existsSync(path.join(SITE, 'sitemap.xml'))) throw new Error('Missing sitemap.xml');
   if (!fs.existsSync(path.join(SITE, 'style.css'))) throw new Error('Missing style.css');
+  if (!fs.existsSync(path.join(SITE, 'terms/index.html'))) throw new Error('Missing terms page');
+  if (!fs.existsSync(path.join(SITE, 'privacy/index.html'))) throw new Error('Missing privacy page');
+  if (!fs.existsSync(path.join(SITE, 'support/index.html'))) throw new Error('Missing support page');
   const med = fs.readFileSync(path.join(SITE, 'cities/corpus-christi-tx/med-spas/index.html'), 'utf8');
   if (!med.includes('clinician decides')) throw new Error('Med spa page lost the clinician line');
   const painted = fs.readFileSync(path.join(SITE, 'cities/boise-id/painters/index.html'), 'utf8');
