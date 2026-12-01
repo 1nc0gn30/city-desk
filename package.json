@@ -1,6 +1,6 @@
 {
   "name": "city-desk",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "description": "Deterministic Local Trade Offer Page Compiler & Hardened Loopback Publisher (20 trades x 50 US cities)",
   "main": "city_engine.js",
   "bin": {
@@ -16,6 +16,7 @@
     "serve": "python3 server.py --host 127.0.0.1 --port 8087",
     "start": "python3 server.py --host 127.0.0.1 --port 8087",
     "test": "node --test test/build.test.js",
+    "test:seo": "node --test test/test_seo_health.js",
     "test:security": "pytest -q test/test_server_security.py",
     "test:ui": "python3 scripts/verify_ui.py"
   },

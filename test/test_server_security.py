@@ -1,4 +1,4 @@
-"""Security, API, and data-parity tests for City Desk hardened server.py (v2.6.0)."""
+"""Security, API, and data-parity tests for City Desk hardened server.py (v2.7.0)."""
 from __future__ import annotations
 
 import http.client
@@ -8,6 +8,8 @@ import socket
 import sys
 import threading
 from pathlib import Path
+
+SERVER_VERSION = "2.7.0"  # must match server.py VERSION (release pin)
 
 import pytest
 
@@ -186,7 +188,7 @@ def test_dynamic_catalog_parity_and_synth_encoding(live_server):
     status, _, body = req(live_server, "GET", "/health")
     assert status == 200
     health = json.loads(body)
-    assert health["version"] == "2.6.0"
+    assert health["version"] == SERVER_VERSION
     assert health["trades_count"] == 20
     assert health["cities_count"] == 50
     assert health["total_pages"] == 1000

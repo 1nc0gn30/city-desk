@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="assets/hero-banner.svg" alt="City Desk v2.6.0 — 20 Trades × 50 US Cities Offer Page Compiler" width="100%">
+  <img src="assets/hero-banner.svg" alt="City Desk v2.7.0 — 20 Trades × 50 US Cities Offer Page Compiler" width="100%">
 </p>
 
 # City Desk
 
 Deterministic static site compiler and local trade offer page publisher generating **1,000 finished HTML pages** across **20 service trades** and **50 mid-size US cities**, paired with a hardened, zero-dependency Python 3 loopback server (`127.0.0.1:8087`).
 
-- **Version**: `2.6.0`
+- **Version**: `2.7.0`
 - **Local Workstation Port**: `127.0.0.1:8087` (on-demand)
 - **Zoth Studio Route**: [https://zoth.nullai.tech/tools/city-desk](https://zoth.nullai.tech/tools/city-desk)
 - **Author**: Neal Frazier Tech ([@1nc0gn30](https://github.com/1nc0gn30)) • [NullAI Platform](https://nullai.tech)
@@ -86,7 +86,7 @@ city-desk-tui --benchmark
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET`, `HEAD` | `/health` | Daemon health, version (`2.6.0`), uptime, port, and live trade/city/page counts |
+| `GET`, `HEAD` | `/health` | Daemon health, version (`2.7.0`), uptime, port, and live trade/city/page counts |
 | `GET` | `/api/status`, `/api/info` | Service metadata, indexed page counts, and workbench URLs |
 | `GET` | `/api/trades`, `/api/services` | Canonical 20 trade blueprints loaded dynamically from `site/api/services.json` |
 | `GET` | `/api/cities` | Canonical 50 US cities loaded dynamically from `site/offers.json` |
