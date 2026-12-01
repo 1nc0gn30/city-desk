@@ -121,6 +121,7 @@
   function init() {
     setupThemeSync();
     applyProspectPersonalization();
+    applySpecFromURL();
     setupEventListeners();
     if (document.getElementById('synthTradeSelect')) {
       window.generateLivePreview(true);
@@ -693,6 +694,59 @@
     }
   };
 
+  // --- Shareable Spec Links (?trade=&city=) — one-shot, validated against the
+  // live select options; runs before the boot preview assembles so the shared
+  // spec replays end to end. Never auto-scans beyond the normal boot preview.
+  var __specLinkConsumed = false;
+
+  function selectOptionIfAllowed(selectId, raw) {
+    var el = document.getElementById(selectId);
+    if (!el || raw == null || raw === '') return false;
+    var ok = Array.prototype.some.call(el.options, function (o) { return o.value === raw; });
+    if (ok) el.value = raw;
+    return ok;
+  }
+
+  function applySpecFromURL() {
+    if (__specLinkConsumed) return;
+    __specLinkConsumed = true;
+    var params;
+    try {
+      params = new URLSearchParams(window.location.search);
+    } catch (e) { return; }
+    selectOptionIfAllowed('synthTradeSelect', params.get('trade'));
+    selectOptionIfAllowed('synthCitySelect', params.get('city'));
+  }
+
+  function copySpecLink(btn) {
+    var q = new URLSearchParams();
+    var tradeEl = document.getElementById('synthTradeSelect');
+    var cityEl = document.getElementById('synthCitySelect');
+    var bizEl = document.getElementById('synthBizInput');
+    var phoneEl = document.getElementById('synthPhoneInput');
+    if (tradeEl && tradeEl.value) q.set('trade', tradeEl.value);
+    if (cityEl && cityEl.value) q.set('city', cityEl.value);
+    if (bizEl && bizEl.value.trim()) q.set('biz', bizEl.value.trim().slice(0, 120));
+    if (phoneEl && phoneEl.value.trim()) q.set('phone', phoneEl.value.trim().slice(0, 32));
+    var url = window.location.origin + window.location.pathname + '?' + q.toString();
+    var done = function () { if (btn) btn.textContent = '✓ Spec Link Copied'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done).catch(function () { if (btn) btn.textContent = 'Copy Blocked'; });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = url;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        done();
+      } catch (e) {
+        if (btn) btn.textContent = 'Copy Blocked';
+      }
+      ta.remove();
+    }
+  }
+
   function setupEventListeners() {
     const tradeSelect = document.getElementById('synthTradeSelect');
     const citySelect = document.getElementById('synthCitySelect');
@@ -702,6 +756,8 @@
     if (citySelect) citySelect.addEventListener('change', function () { window.generateLivePreview(true); });
     if (bizInput) bizInput.addEventListener('input', function () { window.generateLivePreview(true); });
     if (phoneInput) phoneInput.addEventListener('input', function () { window.generateLivePreview(true); });
+    var btnCopySpec = document.getElementById('btnCopySpecLink');
+    if (btnCopySpec) btnCopySpec.addEventListener('click', function () { copySpecLink(btnCopySpec); });
   }
 
   function showToast(msg) {

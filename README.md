@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="assets/hero-banner.svg" alt="City Desk v2.7.0 — 20 Trades × 50 US Cities Offer Page Compiler" width="100%">
+  <img src="assets/hero-banner.svg" alt="City Desk v2.8.0 — 20 Trades × 50 US Cities Offer Page Compiler" width="100%">
 </p>
 
 # City Desk
 
 Deterministic static site compiler and local trade offer page publisher generating **1,000 finished HTML pages** across **20 service trades** and **50 mid-size US cities**, paired with a hardened, zero-dependency Python 3 loopback server (`127.0.0.1:8087`).
 
-- **Version**: `2.7.0`
+- **Version**: `2.8.0`
 - **Local Workstation Port**: `127.0.0.1:8087` (on-demand)
 - **Zoth Studio Route**: [https://zoth.nullai.tech/tools/city-desk](https://zoth.nullai.tech/tools/city-desk)
 - **Author**: Neal Frazier Tech ([@1nc0gn30](https://github.com/1nc0gn30)) • [NullAI Platform](https://nullai.tech)
@@ -27,6 +27,7 @@ Boise ID, Spokane WA, Tacoma WA, Eugene OR, Salem OR, Bend OR, Reno NV, Tucson A
 
 - **Deterministic Copy Rotation**: FNV-1a hashing (`build.js`) rotates headlines, ledes, work blocks, and FAQs per city+trade and checks every compiled page at build time for unique `<title>` tags, intact internal links, and zero banned hype phrases.
 - **Live Synthesizer & 60s Written Price Estimator**: `city_engine.js` powers live trade/city/business preview assembly on `/`, URL query personalization (`?biz=...&phone=...&email=...`), interactive ballpark written estimate ranges, safe DOM rendering, and escaped single-file `.html` downloads with `\u003c`-escaped JSON-LD.
+- **Shareable Spec Links**: the `Copy Spec Link` control copies a `?trade=&city=&biz=&phone=` URL that replays the exact synthesizer spec on open (trade/city validated against the live selects, one-shot prefill before boot preview).
 - **Dual-Theme Parity**: Full Editorial Ivory Light (`[data-theme="light"]`) and Obsidian Gold Dark (`[data-theme="dark"]`) tokens with a persistent header theme toggle, `?theme=light|dark`, `prefers-color-scheme`, and Zoth Studio `postMessage` sync.
 - **Hardened Loopback Server (`server.py`)**:
   - Strict `SITE_DIR` path containment (`unquote` + `.resolve().is_relative_to(SITE_DIR)`) blocking traversal (`..`, `%2e%2e`, symlink escapes) with `403 JSON`.
@@ -86,7 +87,7 @@ city-desk-tui --benchmark
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET`, `HEAD` | `/health` | Daemon health, version (`2.7.0`), uptime, port, and live trade/city/page counts |
+| `GET`, `HEAD` | `/health` | Daemon health, version (`2.8.0`), uptime, port, and live trade/city/page counts |
 | `GET` | `/api/status`, `/api/info` | Service metadata, indexed page counts, and workbench URLs |
 | `GET` | `/api/trades`, `/api/services` | Canonical 20 trade blueprints loaded dynamically from `site/api/services.json` |
 | `GET` | `/api/cities` | Canonical 50 US cities loaded dynamically from `site/offers.json` |

@@ -9,7 +9,7 @@ import sys
 import threading
 from pathlib import Path
 
-SERVER_VERSION = "2.7.0"  # must match server.py VERSION (release pin)
+SERVER_VERSION = "2.8.0"  # must match server.py VERSION (release pin)
 
 import pytest
 

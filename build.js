@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * City Desk static site compiler (v2.7.0).
+ * City Desk static site compiler (v2.8.0).
  * Twenty trades × fifty cities = 1,000 finished pages, plus indexes and legal/support pages.
  * A page is the site. City Desk is one studio, not a local shop.
  */
@@ -11,7 +11,7 @@ const { replyTo, origin, studio } = require('./config');
 
 const ROOT = __dirname;
 const SITE = path.join(ROOT, 'site');
-const VERSION = '2.7.0';
+const VERSION = '2.8.0';
 const BUILD_DATE = new Date().toISOString().slice(0, 10);
 const STRIPE_COFFEE_URL = 'https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X';
 const SOLANA_TIP_ADDR = 'GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK';
@@ -916,6 +916,9 @@ function homePage() {
       <button type="button" id="btnExportBundleLive" onclick="window.handleExportBundle()" class="btn-gold">
         &darr; Export Standalone HTML Bundle
       </button>
+      <button type="button" id="btnCopySpecLink" class="btn-line" aria-label="Copy shareable spec link">
+        ⧉ Copy Spec Link
+      </button>
       <button type="button" onclick="window.openVipModal()" class="btn-dark-pill">
         Deployment Specs
       </button>
@@ -1065,7 +1068,7 @@ function build() {
   write('terms/index.html', legalPage(
     'terms',
     'Terms of Use',
-    'City Desk v2.7.0 is released under the MIT License for local compilation and static web publishing.',
+    'City Desk v2.8.0 is released under the MIT License for local compilation and static web publishing.',
     [
       ['Open-Access License', 'All 1,000 compiled HTML templates, standalone exports, and local workstation APIs are 100% free and unlocked under the MIT License.'],
       ['Owner Accuracy', 'Each exported page starts with blank business name, phone, and email fields. Publishers are responsible for verifying their own license numbers, prices, and local compliance.'],

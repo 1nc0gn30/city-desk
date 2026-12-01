@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-City Desk — Hardened Local Publisher & REST Workstation Server (v2.7.0).
+City Desk — Hardened Local Publisher & REST Workstation Server (v2.8.0).
 Serves 1,000 localized finished pages across 20 trades and 50 US cities.
 Zero-dependency Python 3 HTTP server with strict path containment, Host/Origin
 allowlists, request bounds, security headers, and dynamic data parity.
@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlparse, urlsplit
 
-VERSION = "2.7.0"
+VERSION = "2.8.0"
 START_TIME = time.time()
 BASE_DIR = Path(__file__).resolve().parent
 SITE_DIR = (BASE_DIR / "site").resolve()

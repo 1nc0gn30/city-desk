@@ -1,6 +1,6 @@
 {
   "name": "city-desk",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "description": "Deterministic Local Trade Offer Page Compiler & Hardened Loopback Publisher (20 trades x 50 US cities)",
   "main": "city_engine.js",
   "bin": {
