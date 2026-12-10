@@ -2,7 +2,7 @@
   <img src="assets/hero-banner.svg" alt="City Desk v2.8.0 — 20 Trades × 50 US Cities Offer Page Compiler" width="100%">
 </p>
 
-# City Desk
+<h1 align="center">City Desk</h1>
 
 Deterministic static site compiler and local trade offer page publisher generating **1,000 finished HTML pages** across **20 service trades** and **50 mid-size US cities**, paired with a hardened, zero-dependency Python 3 loopback server (`127.0.0.1:8087`).
 
@@ -104,6 +104,10 @@ npm test                                   # Node.js build, link, escaping, PII 
 pytest -q test/test_server_security.py     # Python path traversal, Host, CORS, body cap & parity tests
 python3 server.py --status --json
 ```
+
+`npm test` runs `node test/build.test.js`: it recompiles all 1,000 pages and validates internal links, unique `<title>` tags, `sitemap.xml` parity, template placeholder hygiene, and 404 routing. `npm run test:ui` runs `python3 scripts/verify_ui.py`.
+
+Reference links: [Zoth Studio Dossier](https://zoth.nullai.tech/tools/city-desk) · live mirror [https://city-desk.netlify.app](https://city-desk.netlify.app).
 
 ## Support
 
